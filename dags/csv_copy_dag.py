@@ -37,7 +37,7 @@ class CsvCopyOperator(SQLExecuteQueryOperator):
             writer.writerows(cleaned)
         return len(cleaned)
 
-
+# test update
 with DAG(dag_id="csv_copy", start_date=datetime(2026, 1, 1), schedule=None, catchup=False, tags=["change-management"]):
     CsvCopyOperator(
         task_id="copy_orders",
