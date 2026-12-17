@@ -6,6 +6,11 @@ A pull request that changes an Airflow DAG is enriched with its blast radius fro
 dags/csv_copy_dag.py   one DAG, one task: orders.csv -> orders_clean.csv
 ```
 
+## Try it yourself
+
+- [Beacon pull request lab](https://claude.ai/artifact/FFndE2TzELr1Xg1895YeMN): step-by-step web page with screenshots. If it does not open, ask the person who sent you here to share it with you.
+- [lab/STUDENT-GUIDE.md](lab/STUDENT-GUIDE.md): the same lab as text.
+
 ## What the check does
 
 When a PR touches `dags/**/*.py`, the `Beacon impact analysis` workflow:

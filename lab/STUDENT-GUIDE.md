@@ -6,6 +6,7 @@ The answer shows up in your pull request.
 
 **Time:** about 2 hours.
 **Works on:** macOS or Linux. On Windows, use WSL2.
+**Prefer screenshots?** The same lab as a web page with pictures and copy buttons: [Beacon pull request lab](https://claude.ai/artifact/FFndE2TzELr1Xg1895YeMN). Ask your instructor if it does not open.
 
 ## What you will build
 
@@ -57,7 +58,7 @@ You will meet four different tokens. Do not mix them up.
 |---|---|---|---|---|
 | Bootstrap token | long string, one use | Beacon: Remote Executors, Create Token | `run.sh` on your laptop | Register the Remote Executor |
 | Ingestion token | `bdi_...` | Beacon: Remote Executors, Agent Detail | Airflow plugin | Send lineage in |
-| Beacon API token | long string | Beacon: Settings, Access Tokens | GitHub Action | Read lineage out |
+| Beacon API token | long string | Beacon: account icon (top right), User Preferences | GitHub Action | Read lineage out |
 | GitHub token | `github_pat_...` | GitHub: Settings, Developer settings (see "Make a GitHub token") | You, for `git push` | Push code |
 
 Rules:
@@ -259,7 +260,7 @@ The plugin reads that SQL. This is the only way it can find **column** edges.
 
 Create it yourself in Beacon:
 
-1. Open **Remote Executors** in the left menu.
+1. Open **Admin** in the left menu, then **Remote Executors**.
 2. Click **Create Token** (top right, next to **Download Agent**).
 3. Type your `AGENT_ID` in the **Agent ID** box, then click **Create Token**.
 4. Copy the token when it shows. It works once.
@@ -319,7 +320,7 @@ You want:
 - `executor-core` shows `healthy`.
 - The health JSON has `"status": "ok"`.
 
-In Beacon, open **Remote Executors**. Your agent shows as a card.
+In Beacon, open **Admin**, **Remote Executors**. Your agent shows as a card.
 The card should say **Healthy**, and the top boxes should show 1 registered and 1 healthy.
 "No connectors" on the card is normal for this lab.
 Open the agent card for **Agent Detail** (you need it in Part 3).
@@ -333,7 +334,7 @@ Open the agent card for **Agent Detail** (you need it in Part 3).
 You need the role Editor or Admin, and data ingress must be on.
 
 **In the UI**
-1. Beacon, **Remote Executors**.
+1. Beacon, **Admin**, **Remote Executors**.
 2. Open your agent card (**Agent Detail**).
 3. Find **Ingestion token**, click **Issue token**.
 4. Copy the `bdi_...` value now. It shows once.
@@ -380,19 +381,24 @@ To revoke: call `DELETE` on the same URL. It stops in about 30 seconds.
    ```bash
    export BEACON_INGEST_TOKEN='bdi_...'
    ```
-3. Check first. This changes nothing:
+3. Let Airflow write to the data folder. Run this from the repo folder. Without it, the first run fails on Linux with `Permission denied`:
+   ```bash
+   chmod -R a+w data
+   ```
+4. Check first. This changes nothing:
    ```bash
    cd airflow
    ./install-airflow.sh --check
    ```
    Every line must say `ok`.
-4. Install:
+5. Install:
    ```bash
    ./install-airflow.sh
    ```
    The script builds the image, starts Airflow, waits, and unpauses both DAGs.
    It prints the Airflow login at the end.
-5. Stop it later with:
+   If it prints `DAG csv_copy is not loaded`, Airflow has not read the files yet. Wait a minute, then switch both DAGs on (see "Run the DAGs").
+6. Stop it later with:
    ```bash
    ./install-airflow.sh --down
    ```
@@ -411,9 +417,33 @@ These are already set in `docker-compose.yaml`:
 The connection reads your token from `BEACON_INGEST_TOKEN`. The token is never written to a file.
 If you open a new terminal, export the token again. Docker warns about an empty `BEACON_INGEST_TOKEN` otherwise.
 
+### Sign in to Airflow
+
+Open `http://localhost:8089`. The user name is `admin`.
+Airflow makes up a random password for each installation. To see it again, run this from the `airflow/` folder:
+
+```bash
+docker compose exec airflow cat /opt/airflow/simple_auth_manager_passwords.json.generated
+```
+
+The password is the text in quotes after `"admin":`. It changes if you remove Airflow with `--down` and install it again.
+
 ### Run the DAGs
 
-Run `csv_copy` first, then `orders_report`. Run these from the `airflow/` folder:
+Run `csv_copy` first, then `orders_report`. Use the browser or the terminal.
+
+**In the browser**
+
+1. Click **Dags** on the left.
+2. Turn on the switch next to `csv_copy` and `orders_report`. Blue means on.
+3. Click the triangle at the end of the `csv_copy` row. Keep **Single Run** and click **Trigger**.
+4. Wait for a green tick under **Latest Run**. Then do the same for `orders_report`.
+
+Red cross? Click the DAG name and scroll to **Recent Failed Task Logs**. The line after `ERROR` says why.
+
+**In the terminal**
+
+Run these from the `airflow/` folder. Wait for the first to say `success` (see below) before you trigger the second:
 
 ```bash
 docker compose exec airflow airflow dags trigger csv_copy
@@ -487,13 +517,13 @@ The tasks show the owner `airflow`. The plugin sets that by default. It matches 
 
 **Goal:** a token the GitHub Action uses to read lineage.
 
-1. In Beacon, open **Settings, Access Tokens**.
-2. Click **Generate new token**.
+1. In Beacon, click your account icon (top right), then **User Preferences**.
+2. Click **Generate New Token**.
 3. Give it a name, for example `github-action-lab`.
-4. Pick an expiry, for example 1 month.
-5. Click **Create**, then copy the token. It shows once.
+4. Pick an expiry, for example 30 days.
+5. Click **Generate**, then copy the token. It shows once.
 
-(Some tenants call this area Settings, Developer. It is the same kind of token.)
+(Some tenants and older versions show this under Settings. It is the same kind of token.)
 
 Test it before you use it:
 
@@ -640,8 +670,9 @@ You should see:
 **Goal:** turn the check on the Test B pull request green.
 
 1. In Beacon, open each of these assets and add an owner. (The owner box is on the asset page. Its name can differ a little in your tenant.)
-   - `data/input/orders.csv`
+   - `data/input/orders.csv` (the one on platform `git`)
    - `data/output/orders_clean.csv`
+   - `data/output/orders_report.csv` (the check does not need this one, but it clears a warning)
 2. If the owner's Beacon id is the same as a GitHub login, nothing else is needed.
 3. If they differ, map them in `.github/beacon-owners.json`:
    ```json
@@ -654,7 +685,8 @@ You should see:
    (Beacon owner on the left, GitHub login on the right.)
 4. The GitHub user must be a collaborator on the repo to be a reviewer.
 5. GitHub does not let the PR author review their own PR. If the owner opened the PR, the report says so.
-6. Re-run the check on the Test B PR: on GitHub open the PR, click **Checks**, open **Beacon impact analysis**, click **Re-run all jobs**. The `beacon: missing owner` label goes away.
+6. Re-run the check on the Test B PR: on GitHub open the PR, click **Checks**, open **Beacon impact analysis**, click **Re-run all jobs**. The check turns green.
+   The `beacon: missing owner` label can stay. The report may list `orders.csv` a second time, on platform `airflow`. Beacon has no page for that entry, so it cannot get an owner. It does not affect the check.
 
 ---
 
@@ -668,6 +700,7 @@ You should see:
 | DAG is not in the list after you add its file | Airflow has not rescanned yet | Wait a few minutes, or run `airflow dags reserialize` |
 | DAG fails: `No such file or directory: data/output/...` | `data/output/.gitkeep` is missing from your repo | Add it (Part 1) |
 | DAG fails: `Permission denied` on `data/output` (Linux) | The Airflow user cannot write to the folder | `chmod -R a+w data` |
+| `port is already allocated` | Another program uses port 8089. On Linux `--check` can miss this | `AIRFLOW_UI_PORT=8090 ./install-airflow.sh` |
 | DAG and task appear but no files | Datasets not declared | Check `inlets` and `outlets` |
 | `No module named datahub_airflow_plugin` | Wheels not in the image | Put the plugin wheel in `airflow/wheels/`, rebuild |
 | The PR description has no report | The Action did not run, or failed | Actions tab, open the run, read the log. Check the secret (Part 7) and that Actions are on |
