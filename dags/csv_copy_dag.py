@@ -33,7 +33,7 @@ class CsvCopyOperator(SQLExecuteQueryOperator):
         cleaned = hook.get_records("SELECT order_id, customer, amount, status FROM orders_clean")
         with TARGET.open("w", newline="") as out:
             writer = csv.writer(out)
-            writer.writerow(columns)
+            writer.writerow(["order_id", "customer", "amount", "order_status"])
             writer.writerows(cleaned)
         return len(cleaned)
 
